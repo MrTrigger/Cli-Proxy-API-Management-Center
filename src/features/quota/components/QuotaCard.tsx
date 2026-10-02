@@ -28,11 +28,18 @@ import { CodexCreditOverageRow } from '../providers/codex/CodexCreditOverageRow'
 import { useCodexCreditOverage } from '../providers/codex/useCodexCreditOverage';
 import bodyStyles from './QuotaBody.module.scss';
 import styles from './QuotaCard.module.scss';
+import { getCodexPlanLabel } from '../providers/codex/planLabel';
+import { useNow } from '@/hooks/useNow';
+import { buildResetDisplay } from '@/utils/quota';
+import { LedgerWindows } from './QuotaLedger';
+import { maskLedgerName, type LedgerAccount } from '../ledger';
 
 /** Bind the quota-page styles to the shared rendering contract. */
 const quotaClasses = bindQuotaClasses(bodyStyles, 'QuotaBody.module.scss');
 
 export type QuotaCardProps = {
+  ledgerAccount?: LedgerAccount;
+  showEmails?: boolean;
   entry: QuotaFileEntry;
   quota?: QuotaCardState;
   resolvedTheme: ResolvedTheme;
@@ -66,12 +73,21 @@ export function QuotaCard(props: QuotaCardProps) {
     onRefresh,
     onReset,
   } = props;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const now = useNow(props.ledgerAccount?.kind === 'codex');
+  const renewal =
+    props.ledgerAccount?.kind === 'codex'
+      ? buildResetDisplay('', props.ledgerAccount.renewalMs, now, i18n.resolvedLanguage)
+      : null;
   const adapter = QUOTA_ADAPTERS[entry.type];
   const file = entry.file;
   const retainedClaudeUsage =
     entry.type === 'claude' && hasClaudeUsageData(quota as ClaudeQuotaState | undefined);
-  const displayName = getQuotaDisplayName(file);
+  const ledgerWindows =
+    props.ledgerAccount !== undefined && (entry.type === 'claude' || entry.type === 'codex');
+  const rawDisplayName = getQuotaDisplayName(file);
+  const displayName =
+    props.ledgerAccount && !props.showEmails ? maskLedgerName(rawDisplayName) : rawDisplayName;
 
   // Capture the entrance delay only at mount, without a render-time ref read.
   const [mountEntranceDelayMs] = useState<number | null>(entranceDelayMs ?? null);
@@ -137,9 +153,9 @@ export function QuotaCard(props: QuotaCardProps) {
 
   return (
     <article
-      className={`${styles.card} ${mountEntranceDelayMs === null ? '' : styles.cardEnter} ${
-        glance ? styles.cardGlance : ''
-      }`}
+      className={`${styles.card} ${props.ledgerAccount ? styles.ledger : ''} ${
+        mountEntranceDelayMs === null ? '' : styles.cardEnter
+      } ${glance ? styles.cardGlance : ''}`}
       style={entranceStyle}
       data-quota-glance={glance ? '' : undefined}
     >
@@ -160,6 +176,20 @@ export function QuotaCard(props: QuotaCardProps) {
         <span className={styles.fileName} title={displayName}>
           {displayName}
         </span>
+        {props.ledgerAccount &&
+          quota &&
+          'planType' in quota &&
+          typeof quota.planType === 'string' && (
+            <span className={styles.ledgerPlan}>
+              {entry.type === 'codex'
+                ? getCodexPlanLabel(quota.planType, t)
+                : entry.type === 'claude'
+                  ? t(`claude_quota.${quota.planType}`, quota.planType)
+                  : quota.planType}
+              {renewal &&
+                ` · ${t('codex_quota.expires_label')} ${renewal.absolute} · ${renewal.relative}`}
+            </span>
+          )}
         {glance !== undefined && (
           <button
             type="button"
@@ -199,6 +229,8 @@ export function QuotaCard(props: QuotaCardProps) {
           <div className={styles.errorStrip} role="alert">
             <QuotaErrorMessage quota={quota} i18nPrefix={adapter.i18nPrefix} />
           </div>
+        ) : ledgerWindows && !retainedClaudeUsage ? (
+          <LedgerWindows account={props.ledgerAccount!} />
         ) : quota && !retainedClaudeUsage ? (
           <adapter.Body
             quota={quota}
@@ -214,14 +246,18 @@ export function QuotaCard(props: QuotaCardProps) {
             {t(`${adapter.i18nPrefix}.loading`)}
           </div>
         )}
-        {retainedClaudeUsage && quota && (
-          <adapter.Body
-            quota={quota}
-            classes={quotaClasses}
-            planItems={claudePlanItems}
-            afterPlan={claudeAfterPlan}
-          />
-        )}
+        {retainedClaudeUsage &&
+          quota &&
+          (ledgerWindows ? (
+            <LedgerWindows account={props.ledgerAccount!} />
+          ) : (
+            <adapter.Body
+              quota={quota}
+              classes={quotaClasses}
+              planItems={claudePlanItems}
+              afterPlan={claudeAfterPlan}
+            />
+          ))}
       </div>
 
       {status !== 'idle' && !glance && (

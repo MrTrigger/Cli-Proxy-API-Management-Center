@@ -62,6 +62,9 @@ import { useQuotaActions } from './hooks/useQuotaActions';
 import { useQuotaBatchLoader } from './hooks/useQuotaBatchLoader';
 import { readQuotaUiState, writeQuotaUiState } from './uiState';
 import styles from './QuotaPage.module.scss';
+import { LedgerSummary } from './components/QuotaLedger';
+import { buildLedgerAccount, type LedgerAccount } from './ledger';
+import { getTypeLabel } from '@/features/authFiles/constants';
 
 const TAB_IDS: string[] = ['all', ...QUOTA_TAB_ORDER];
 const SKELETON_CARD_COUNT = 6;
@@ -89,6 +92,8 @@ export function QuotaPage() {
   const [layout, setLayout] = useState<CardLayout>(() => readCardLayout(QUOTA_CARD_LAYOUT_KEY));
   // Compact cards the user opened to full size; not persisted.
   const [expandedCards, setExpandedCards] = useState<ReadonlySet<string>>(() => new Set());
+  const [view, setView] = useState('ledger');
+  const [showEmails, setShowEmails] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   // 页头 + tabs 的入场级联（标题 → meta → 动作 → tabs，级差 70ms）
   const revealRef = useRevealGroup<HTMLDivElement>();
@@ -216,8 +221,54 @@ export function QuotaPage() {
   );
   // 排序在分页之前：否则「最快恢复」只在当前页内成立。
   const sortedEntries = useMemo(
-    () => sortQuotaEntries(filteredEntries, sortMode, resolveNextRecovery),
-    [filteredEntries, sortMode, resolveNextRecovery]
+    () =>
+      view === 'ledger'
+        ? QUOTA_TAB_ORDER.flatMap((provider) =>
+            sortQuotaEntries(
+              filteredEntries.filter((entry) => entry.type === provider),
+              sortMode,
+              resolveNextRecovery
+            )
+          )
+        : sortQuotaEntries(filteredEntries, sortMode, resolveNextRecovery),
+    [filteredEntries, sortMode, resolveNextRecovery, view]
+  );
+
+  const ledgerAccounts = useMemo(
+    () =>
+      filteredEntries.map((entry) =>
+        buildLedgerAccount(entry, {
+          claudeQuota,
+          codexQuota,
+          antigravityQuota,
+          xaiQuota,
+          kimiQuota,
+          devinQuota,
+          metaQuota,
+          copilotQuota,
+          googleUltraQuota,
+          pluginQuota,
+        })
+      ),
+    [
+      filteredEntries,
+      claudeQuota,
+      codexQuota,
+      antigravityQuota,
+      xaiQuota,
+      kimiQuota,
+      devinQuota,
+      metaQuota,
+      copilotQuota,
+      googleUltraQuota,
+      pluginQuota,
+    ]
+  );
+  const ledgerByKey = new Map(
+    ledgerAccounts.map((account) => [
+      `${account.entry.type}:${getQuotaCacheKey(account.entry.file)}`,
+      account,
+    ])
   );
 
   const { pageItems, currentPage, totalPages } = useMemo(
@@ -362,11 +413,17 @@ export function QuotaPage() {
   /* ---------- 渲染 ---------- */
 
   const cardKey = (entry: QuotaFileEntry) => `${entry.type}:${getQuotaCacheKey(entry.file)}`;
-  const renderCard = (entry: QuotaFileEntry, index: number) => {
+  const renderCard = (
+    entry: QuotaFileEntry,
+    index: number,
+    ledgerAccount?: LedgerAccount
+  ) => {
     const key = cardKey(entry);
     return (
       <QuotaCard
         key={key}
+        ledgerAccount={ledgerAccount}
+        showEmails={showEmails}
         entry={entry}
         quota={getQuota(entry)}
         resolvedTheme={resolvedTheme}
@@ -378,7 +435,7 @@ export function QuotaPage() {
             ? codexCreditOverageCounts.get(codexCreditOverageKey(entry.file) ?? '')
             : undefined
         }
-        glance={layout === 'compact' ? !expandedCards.has(key) : undefined}
+        glance={layout === 'compact' && !ledgerAccount ? !expandedCards.has(key) : undefined}
         onToggleGlance={() => toggleExpandedCard(key)}
         onRefresh={() => void refreshQuota(entry.file, QUOTA_ADAPTERS[entry.type])}
         onReset={() => resetQuota(entry.file, QUOTA_ADAPTERS[entry.type])}
@@ -438,6 +495,25 @@ export function QuotaPage() {
               </button>
             )}
           </div>
+          <Button variant="secondary" size="sm" onClick={() => setShowEmails(!showEmails)}>
+            {t(
+              showEmails
+                ? 'quota_management.ledger_hide_emails'
+                : 'quota_management.ledger_show_emails'
+            )}
+          </Button>
+          <div className={styles.viewControl}>
+            <Select
+              value={view}
+              onChange={setView}
+              size="sm"
+              ariaLabel={t('quota_management.ledger_view')}
+              options={[
+                { value: 'ledger', label: t('quota_management.ledger_view') },
+                { value: 'cards', label: t('quota_management.ledger_cards') },
+              ]}
+            />
+          </div>
           <div className={styles.viewControls}>
             <div className={styles.sort}>
               <Select
@@ -451,6 +527,10 @@ export function QuotaPage() {
             <CardLayoutSwitch value={layout} onChange={handleLayoutChange} />
           </div>
         </div>
+
+        {!loading && !isEmpty && view === 'ledger' && (
+          <LedgerSummary accounts={ledgerAccounts} resolvedTheme={resolvedTheme} />
+        )}
 
         {error && (
           <div className={styles.errorBanner} role="alert">
@@ -493,17 +573,32 @@ export function QuotaPage() {
             }
           />
         ) : (
-          // One container for every layout, so switching layouts never remounts the cards.
-          <StackedColumns
-            stacked={layout !== 'even'}
-            className={layout === 'even' ? styles.grid : undefined}
-            {...(layout === 'compact' ? QUOTA_COMPACT_COLUMNS : QUOTA_STACKED_COLUMNS)}
-            items={pageItems.map((entry, index) => ({
-              key: cardKey(entry),
-              node: renderCard(entry, index),
-              settled: getQuota(entry)?.status !== 'loading',
-            }))}
-          />
+          view === 'ledger' ? (
+            <div className={styles.ledgerList}>
+              {pageItems.map((entry, index) => (
+                <div key={cardKey(entry)} className={styles.ledgerItem}>
+                  {(index === 0 || pageItems[index - 1]?.type !== entry.type) && (
+                    <h2 className={styles.ledgerGroup}>
+                      {getTypeLabel(t, entry.type)} <span>{tabCounts[entry.type]}</span>
+                    </h2>
+                  )}
+                  {renderCard(entry, index, ledgerByKey.get(cardKey(entry)))}
+                </div>
+              ))}
+            </div>
+          ) : (
+            // One container for every layout, so switching layouts never remounts the cards.
+            <StackedColumns
+              stacked={layout !== 'even'}
+              className={layout === 'even' ? styles.grid : undefined}
+              {...(layout === 'compact' ? QUOTA_COMPACT_COLUMNS : QUOTA_STACKED_COLUMNS)}
+              items={pageItems.map((entry, index) => ({
+                key: cardKey(entry),
+                node: renderCard(entry, index),
+                settled: getQuota(entry)?.status !== 'loading',
+              }))}
+            />
+          )
         )}
 
         {!loading && filteredEntries.length > QUOTA_PAGE_SIZE && (
@@ -535,12 +630,14 @@ export function QuotaPage() {
         )}
 
         {/* 时间线只比较当前页凭证，避免大量凭证一次性生成无界泳道。 */}
-        <QuotaTimeline
-          entries={pageItems}
-          quotaFor={getQuota}
-          displayNameFor={displayNameFor}
-          resolvedTheme={resolvedTheme}
-        />
+        {view === 'cards' && (
+          <QuotaTimeline
+            entries={pageItems}
+            quotaFor={getQuota}
+            displayNameFor={displayNameFor}
+            resolvedTheme={resolvedTheme}
+          />
+        )}
       </section>
     </div>
   );
