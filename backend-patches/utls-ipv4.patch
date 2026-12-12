@@ -1,5 +1,5 @@
 diff --git a/internal/runtime/executor/helps/utls_client.go b/internal/runtime/executor/helps/utls_client.go
-index 42cf15b6..8bdfdf33 100644
+index ed235a7e..2fe53e38 100644
 --- a/internal/runtime/executor/helps/utls_client.go
 +++ b/internal/runtime/executor/helps/utls_client.go
 @@ -8,6 +8,7 @@ import (
@@ -31,7 +31,7 @@ index 42cf15b6..8bdfdf33 100644
  	if errDial != nil {
  		return nil, fmt.Errorf("utls: dial upstream: %w", errDial)
  	}
-@@ -384,6 +392,7 @@ func newClaudeCodeRoundTripperForDialerAndRoots(dialer proxy.Dialer, roots *x509
+@@ -392,6 +400,7 @@ func newClaudeCodeRoundTripperForDialerAndRoots(dialer proxy.Dialer, roots *x509
  		ForceAttemptHTTP2:   false,
  		MaxIdleConnsPerHost: -1,
  		DialTLSContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
@@ -40,10 +40,10 @@ index 42cf15b6..8bdfdf33 100644
  				conn net.Conn
  				err  error
 diff --git a/internal/runtime/executor/helps/utls_client_test.go b/internal/runtime/executor/helps/utls_client_test.go
-index 1b85b0a4..8eafa31d 100644
+index cbb334dc..b3bdeee6 100644
 --- a/internal/runtime/executor/helps/utls_client_test.go
 +++ b/internal/runtime/executor/helps/utls_client_test.go
-@@ -639,3 +639,26 @@ func summarizeClaudeCodeClientHelloSpec(t *testing.T, spec *tls.ClientHelloSpec)
+@@ -806,3 +806,26 @@ func summarizeClaudeCodeClientHelloSpec(t *testing.T, spec *tls.ClientHelloSpec)
  	summary.JA3MD5 = hex.EncodeToString(digest[:])
  	return summary
  }

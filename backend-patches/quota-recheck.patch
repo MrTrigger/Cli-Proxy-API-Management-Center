@@ -1,18 +1,19 @@
 diff --git a/sdk/cliproxy/auth/conductor_cooldown.go b/sdk/cliproxy/auth/conductor_cooldown.go
-index a6d911ac..103937a6 100644
+index ea0b455b..b7ab846b 100644
 --- a/sdk/cliproxy/auth/conductor_cooldown.go
 +++ b/sdk/cliproxy/auth/conductor_cooldown.go
-@@ -8,7 +8,9 @@ import (
- 	"maps"
+@@ -9,8 +9,10 @@ import (
  	"net"
  	"net/http"
+ 	"net/url"
 +	"os"
+ 	"runtime"
  	"sort"
 +	"strconv"
  	"strings"
  	"sync/atomic"
  	"syscall"
-@@ -30,6 +32,32 @@ var quotaCooldownDisabled atomic.Bool
+@@ -35,6 +37,32 @@ var quotaCooldownDisabled atomic.Bool
  
  var transientErrorCooldownSeconds atomic.Int64
  
@@ -45,7 +46,7 @@ index a6d911ac..103937a6 100644
  // SetQuotaCooldownDisabled toggles auth/model cooldown scheduling globally.
  func SetQuotaCooldownDisabled(disable bool) {
  	quotaCooldownDisabled.Store(disable)
-@@ -1839,6 +1867,7 @@ func (m *Manager) MarkResult(ctx context.Context, result Result) {
+@@ -2549,6 +2577,7 @@ func (m *Manager) markResult(ctx context.Context, result Result) bool {
  									if cooldown < minQuotaCooldownFloor {
  										cooldown = minQuotaCooldownFloor
  									}
@@ -53,7 +54,7 @@ index a6d911ac..103937a6 100644
  									next = now.Add(cooldown).Round(0)
  								} else {
  									quotaForFailure := state.Quota
-@@ -4334,6 +4363,7 @@ func applyAuthFailureState(auth *Auth, resultErr *Error, retryAfter *time.Durati
+@@ -5759,6 +5788,7 @@ func applyAuthFailureState(auth *Auth, resultErr *Error, retryAfter *time.Durati
  					if cooldown < minQuotaCooldownFloor {
  						cooldown = minQuotaCooldownFloor
  					}
@@ -61,7 +62,7 @@ index a6d911ac..103937a6 100644
  					next = now.Add(cooldown).Round(0)
  					if isForceAuth {
  						ownAuthForceDeadline = next
-@@ -4462,6 +4492,7 @@ func quotaCooldownAfterFailure(quota QuotaState, now time.Time) (time.Time, int)
+@@ -5887,6 +5917,7 @@ func quotaCooldownAfterFailure(quota QuotaState, now time.Time) (time.Time, int)
  		return quota.NextRecoverAt, quota.BackoffLevel
  	}
  	cooldown, nextLevel := nextQuotaCooldown(quota.BackoffLevel, false)
