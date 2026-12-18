@@ -1,5 +1,5 @@
 diff --git a/sdk/cliproxy/auth/conductor_cooldown.go b/sdk/cliproxy/auth/conductor_cooldown.go
-index ea0b455b..b7ab846b 100644
+index 81f1537..34a5258 100644
 --- a/sdk/cliproxy/auth/conductor_cooldown.go
 +++ b/sdk/cliproxy/auth/conductor_cooldown.go
 @@ -9,8 +9,10 @@ import (
@@ -13,7 +13,7 @@ index ea0b455b..b7ab846b 100644
  	"strings"
  	"sync/atomic"
  	"syscall"
-@@ -35,6 +37,32 @@ var quotaCooldownDisabled atomic.Bool
+@@ -93,6 +95,32 @@ func recordRemoteUpstreamSuccess(ctx context.Context, auth *Auth, provider strin
  
  var transientErrorCooldownSeconds atomic.Int64
  
@@ -46,15 +46,7 @@ index ea0b455b..b7ab846b 100644
  // SetQuotaCooldownDisabled toggles auth/model cooldown scheduling globally.
  func SetQuotaCooldownDisabled(disable bool) {
  	quotaCooldownDisabled.Store(disable)
-@@ -2549,6 +2577,7 @@ func (m *Manager) markResult(ctx context.Context, result Result) bool {
- 									if cooldown < minQuotaCooldownFloor {
- 										cooldown = minQuotaCooldownFloor
- 									}
-+									cooldown = capQuotaCooldown(cooldown)
- 									next = now.Add(cooldown).Round(0)
- 								} else {
- 									quotaForFailure := state.Quota
-@@ -5759,6 +5788,7 @@ func applyAuthFailureState(auth *Auth, resultErr *Error, retryAfter *time.Durati
+@@ -5974,6 +6002,7 @@ func applyAuthFailureWithPolicy(auth *Auth, resultErr *Error, retryAfter *time.D
  					if cooldown < minQuotaCooldownFloor {
  						cooldown = minQuotaCooldownFloor
  					}
@@ -62,7 +54,7 @@ index ea0b455b..b7ab846b 100644
  					next = now.Add(cooldown).Round(0)
  					if isForceAuth {
  						ownAuthForceDeadline = next
-@@ -5887,6 +5917,7 @@ func quotaCooldownAfterFailure(quota QuotaState, now time.Time) (time.Time, int)
+@@ -6102,6 +6131,7 @@ func quotaCooldownAfterFailure(quota QuotaState, now time.Time) (time.Time, int)
  		return quota.NextRecoverAt, quota.BackoffLevel
  	}
  	cooldown, nextLevel := nextQuotaCooldown(quota.BackoffLevel, false)
@@ -70,9 +62,22 @@ index ea0b455b..b7ab846b 100644
  	var next time.Time
  	if cooldown > 0 {
  		next = now.Add(cooldown).Round(0)
+diff --git a/sdk/cliproxy/auth/credential_rules.go b/sdk/cliproxy/auth/credential_rules.go
+index c312176..4d7c7f0 100644
+--- a/sdk/cliproxy/auth/credential_rules.go
++++ b/sdk/cliproxy/auth/credential_rules.go
+@@ -255,7 +255,7 @@ func QuotaRecoveryWindow(q QuotaState, at time.Time, retry *time.Duration) (time
+ 	if retry == nil {
+ 		return quotaCooldownAfterFailure(q, at)
+ 	}
+-	next := at.Add(max(*retry, minQuotaCooldownFloor)).Round(0)
++	next := at.Add(capQuotaCooldown(max(*retry, minQuotaCooldownFloor))).Round(0)
+ 	if q.NextRecoverAt.After(next) {
+ 		next = q.NextRecoverAt
+ 	}
 diff --git a/sdk/cliproxy/auth/quota_recheck_test.go b/sdk/cliproxy/auth/quota_recheck_test.go
 new file mode 100644
-index 00000000..791878c4
+index 0000000..791878c
 --- /dev/null
 +++ b/sdk/cliproxy/auth/quota_recheck_test.go
 @@ -0,0 +1,130 @@
