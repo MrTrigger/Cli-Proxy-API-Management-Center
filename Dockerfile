@@ -16,12 +16,12 @@ RUN git apply --check /tmp/utls-ipv4.patch && git apply /tmp/utls-ipv4.patch \
     -ldflags="-s -w -X main.Version=v8.1.31-triggerlab-ipv4-quota-recheck -X main.Commit=${BACKEND_COMMIT}" \
     -o /backend/CLIProxyAPI ./cmd/server/
 
-FROM oven/bun:1.3.14 AS console
+FROM oven/bun:1.4.3 AS console
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 COPY . .
-ARG VERSION=1.25.2-triggerlab
+ARG VERSION=1.29.9-triggerlab
 ENV VERSION=${VERSION}
 RUN bun run build
 

@@ -11,12 +11,20 @@ describe('Bun toolchain version', () => {
     expect(bunVersion).toBeDefined();
   });
 
-  test.each(['.github/workflows/ci.yml', '.github/workflows/release.yml'])(
-    '%s uses the pinned Bun release',
-    (path) => {
-      expect(readProjectFile(path)).toContain(`bun-version: '${bunVersion}'`);
-    }
-  );
+  test('.github/workflows/release.yml uses the pinned Bun release', () => {
+    expect(readProjectFile('.github/workflows/release.yml')).toContain(
+      `bun-version: '${bunVersion}'`
+    );
+  });
+
+  // Triggerlab fork: CI runs on Buildkite and the image builds the console in Docker.
+  test('Buildkite verification installs the pinned Bun release', () => {
+    expect(readProjectFile('scripts/buildkite-ci.py')).toContain(`bun@${bunVersion}`);
+  });
+
+  test('the image builds the console with the pinned Bun release', () => {
+    expect(readProjectFile('Dockerfile')).toContain(`FROM oven/bun:${bunVersion} AS console`);
+  });
 
   test.each(['README.md', 'README_CN.md'])('%s documents the pinned Bun release', (path) => {
     expect(readProjectFile(path)).toContain(`**Bun ${bunVersion}**`);

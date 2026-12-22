@@ -155,14 +155,14 @@ def pipeline():
     image = image or (event == 'workflow_dispatch' and workflow in {'all', 'image'})
     # Verification is shared when both legacy workflows would have repeated it.
     if verify or image:
-        steps.append(step('verify', 'Node 24 / Bun 1.3.14 verification', 30, agents={'queue': 'personal', 'capacity': 'large'}))
+        steps.append(step('verify', 'Node 24 / Bun 1.4.3 verification', 30, agents={'queue': 'personal', 'capacity': 'large'}))
     if image:
         steps.append(step('image', 'Publish CLI proxy image', 60, agents={'queue': 'personal', 'capacity': 'large'}, depends_on='verify', env={'CI_OPERATION': 'publish'}))
     upload(steps)
 
 
 def verify():
-    container('node:24-bookworm', 'npm install --prefix /tmp/bk-bun bun@1.3.14; export PATH=/tmp/bk-bun/node_modules/.bin:$PATH; bun install --frozen-lockfile; bun run verify',
+    container('node:24-bookworm', 'npm install --prefix /tmp/bk-bun bun@1.4.3; export PATH=/tmp/bk-bun/node_modules/.bin:$PATH; bun install --frozen-lockfile; bun run verify',
               {'BUN_INSTALL_CACHE_DIR': '/ci-cache/bun', 'npm_config_cache': '/ci-cache/npm'})
 
 
@@ -170,7 +170,7 @@ def image():
     if ENV['CI_EVENT'] == 'push' and ENV['CI_BRANCH'] != 'main' and not ENV['CI_BRANCH'].startswith('feat/'):
         raise ValueError('Automatic image publication is limited to main and feat/**')
     publish('registry.wallintech.eu/mrtrigger/cli-proxy-api', tags=['sha-' + ENV['CI_COMMIT']],
-            buildargs=['VERSION=1.25.2-triggerlab-' + ENV['CI_COMMIT']])
+            buildargs=['VERSION=1.29.9-triggerlab-' + ENV['CI_COMMIT']])
 
 
 ACTIONS = {'verify': verify, 'image': image}

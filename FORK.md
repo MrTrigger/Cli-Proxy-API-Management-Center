@@ -1,6 +1,6 @@
 # Triggerlab console fork
 
-Based on upstream CPAMC v1.25.2 with the CLIProxyAPI release pinned in the
+Based on upstream CPAMC v1.29.9 with the CLIProxyAPI release pinned in the
 Dockerfile. The first target is
 Theo's quota-ledger screenshots from https://www.youtube.com/watch?v=D8PikZ1KhUo.
 
@@ -23,6 +23,13 @@ subscription renewal, and available manual-reset credits with expiry dates.
 Other providers keep their original quota rendering. Refresh and reset actions
 use the existing provider implementations. Emails are masked in Ledger until
 Show emails is selected. Cards remains available in the view selector.
+
+The fork's commits are rebased onto upstream releases rather than merged, so
+they stay a readable patch series. Upstream's GitHub CI workflow is removed in
+favour of Buildkite; the Bun version test checks the Buildkite step and the
+Dockerfile instead. Rebasing onto v1.29.9 (2026-12-22) brought upstream's
+Antigravity Hub User-Agent: Google omits the Gemini quota group for the old
+`antigravity/cli` agent, so Antigravity rows showed only the Claude and GPT pool.
 
 Run `bun install --frozen-lockfile` and `bun run verify`. Tests run with Bun's
 file isolation because upstream suites can leak mocks/i18n state between files.

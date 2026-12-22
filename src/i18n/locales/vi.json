@@ -1697,7 +1697,22 @@
     "search_placeholder": "Tìm theo tên file hoặc email",
     "search_empty_title": "Không có tài khoản phù hợp",
     "search_empty_desc": "Hãy thử tên file hoặc email khác, hoặc xóa tìm kiếm.",
-    "search_clear": "Xóa tìm kiếm"
+    "search_clear": "Xóa tìm kiếm",
+    "ledger_summary": "Tổng hạn mức theo nhà cung cấp",
+    "ledger_capacity": "tổng dung lượng gói",
+    "ledger_weekly": "Giới hạn hàng tuần",
+    "ledger_unavailable": "Không có dữ liệu hạn mức",
+    "ledger_no_reset": "Không có lần đặt lại nào đang chờ",
+    "ledger_view": "Sổ cái",
+    "ledger_cards": "Thẻ",
+    "ledger_show_emails": "Hiện email",
+    "ledger_hide_emails": "Ẩn email",
+    "ledger_resets_available": "{{count}} lượt khả dụng",
+    "ledger_overall": "Giới hạn hàng tuần tổng",
+    "ledger_fable": "Giới hạn hàng tuần Fable",
+    "ledger_accounts_blocked_other": "{{count}} tài khoản bị chặn bởi giới hạn chung",
+    "ledger_accounts_uncounted_other": "{{count}} tài khoản không được tính: không rõ quy mô gói",
+    "ledger_blocked_by": "Bị chặn bởi {{limit}}"
   },
   "routing": {
     "title": "Định tuyến",

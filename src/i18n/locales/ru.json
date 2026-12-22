@@ -1780,6 +1780,8 @@
     "ledger_overall": "Общий недельный лимит",
     "ledger_fable": "Недельный лимит Fable",
     "ledger_accounts_blocked_one": "{{count}} аккаунт заблокирован общим лимитом",
+    "ledger_accounts_blocked_few": "{{count}} аккаунта заблокировано общим лимитом",
+    "ledger_accounts_blocked_many": "{{count}} аккаунтов заблокировано общим лимитом",
     "ledger_accounts_blocked_other": "{{count}} аккаунтов заблокировано общим лимитом",
     "ledger_accounts_uncounted_one": "{{count}} аккаунт не учтён: размер тарифа неизвестен",
     "ledger_accounts_uncounted_few": "{{count}} аккаунта не учтено: размер тарифа неизвестен",
