@@ -161,7 +161,11 @@ describe('Theo quota ledger', () => {
 
   test('a loaded Free account without a usage figure does not hide the Pro 200 total', () => {
     const store = emptyStore();
-    store.codexQuota['pro'] = { status: 'success', planType: 'pro', windows: [window('weekly', 91)] };
+    store.codexQuota['pro'] = {
+      status: 'success',
+      planType: 'pro',
+      windows: [window('weekly', 91)],
+    };
     store.codexQuota['free'] = {
       status: 'success',
       planType: 'free',
@@ -277,7 +281,11 @@ describe('Theo quota ledger', () => {
   test('weights Codex Pro 200 as 20 Plus plans', () => {
     const store = emptyStore();
     const codex = (name: string, planType: string, remaining: number) => {
-      store.codexQuota[name] = { status: 'success', planType, windows: [window('weekly', remaining)] };
+      store.codexQuota[name] = {
+        status: 'success',
+        planType,
+        windows: [window('weekly', remaining)],
+      };
       return buildLedgerAccount({ type: 'codex', file: { name, provider: 'codex' } }, store);
     };
     const accounts = [codex('pro', 'pro', 0), codex('plus', 'plus', 100)];

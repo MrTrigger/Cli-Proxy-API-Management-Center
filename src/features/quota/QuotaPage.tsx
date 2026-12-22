@@ -413,11 +413,7 @@ export function QuotaPage() {
   /* ---------- 渲染 ---------- */
 
   const cardKey = (entry: QuotaFileEntry) => `${entry.type}:${getQuotaCacheKey(entry.file)}`;
-  const renderCard = (
-    entry: QuotaFileEntry,
-    index: number,
-    ledgerAccount?: LedgerAccount
-  ) => {
+  const renderCard = (entry: QuotaFileEntry, index: number, ledgerAccount?: LedgerAccount) => {
     const key = cardKey(entry);
     return (
       <QuotaCard
@@ -524,7 +520,7 @@ export function QuotaPage() {
                 size="sm"
               />
             </div>
-            <CardLayoutSwitch value={layout} onChange={handleLayoutChange} />
+            {view === 'cards' && <CardLayoutSwitch value={layout} onChange={handleLayoutChange} />}
           </div>
         </div>
 
@@ -572,33 +568,31 @@ export function QuotaPage() {
               )
             }
           />
+        ) : view === 'ledger' ? (
+          <div className={styles.ledgerList}>
+            {pageItems.map((entry, index) => (
+              <div key={cardKey(entry)} className={styles.ledgerItem}>
+                {(index === 0 || pageItems[index - 1]?.type !== entry.type) && (
+                  <h2 className={styles.ledgerGroup}>
+                    {getTypeLabel(t, entry.type)} <span>{tabCounts[entry.type]}</span>
+                  </h2>
+                )}
+                {renderCard(entry, index, ledgerByKey.get(cardKey(entry)))}
+              </div>
+            ))}
+          </div>
         ) : (
-          view === 'ledger' ? (
-            <div className={styles.ledgerList}>
-              {pageItems.map((entry, index) => (
-                <div key={cardKey(entry)} className={styles.ledgerItem}>
-                  {(index === 0 || pageItems[index - 1]?.type !== entry.type) && (
-                    <h2 className={styles.ledgerGroup}>
-                      {getTypeLabel(t, entry.type)} <span>{tabCounts[entry.type]}</span>
-                    </h2>
-                  )}
-                  {renderCard(entry, index, ledgerByKey.get(cardKey(entry)))}
-                </div>
-              ))}
-            </div>
-          ) : (
-            // One container for every layout, so switching layouts never remounts the cards.
-            <StackedColumns
-              stacked={layout !== 'even'}
-              className={layout === 'even' ? styles.grid : undefined}
-              {...(layout === 'compact' ? QUOTA_COMPACT_COLUMNS : QUOTA_STACKED_COLUMNS)}
-              items={pageItems.map((entry, index) => ({
-                key: cardKey(entry),
-                node: renderCard(entry, index),
-                settled: getQuota(entry)?.status !== 'loading',
-              }))}
-            />
-          )
+          // One container for every layout, so switching layouts never remounts the cards.
+          <StackedColumns
+            stacked={layout !== 'even'}
+            className={layout === 'even' ? styles.grid : undefined}
+            {...(layout === 'compact' ? QUOTA_COMPACT_COLUMNS : QUOTA_STACKED_COLUMNS)}
+            items={pageItems.map((entry, index) => ({
+              key: cardKey(entry),
+              node: renderCard(entry, index),
+              settled: getQuota(entry)?.status !== 'loading',
+            }))}
+          />
         )}
 
         {!loading && filteredEntries.length > QUOTA_PAGE_SIZE && (
