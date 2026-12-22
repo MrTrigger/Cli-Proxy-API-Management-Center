@@ -13,8 +13,9 @@ spent Max 20x at 44% with a fresh Pro at 78% totals 46%, not 122%. Accounts on
 the same plan weigh the same, as do accounts of other providers. With mixed
 plans, an account whose plan size is unknown (such as Codex Free) is left out
 of the total and the tile says so. Unloaded accounts and incompatible quota
-buckets show no total instead of a guess. Antigravity uses its longest bucket;
-a full bucket counts as 100% even though it has no reset time. It does not
+buckets show no total instead of a guess. Antigravity uses its longest bucket,
+and with several model groups (Gemini, Claude and GPT) the one with the least
+left; a full bucket counts as 100% even though it has no reset time. It does not
 measure tokens.
 
 Claude rows put the reported Fable weekly bucket first when available, followed

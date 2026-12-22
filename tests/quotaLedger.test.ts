@@ -7,6 +7,7 @@ import {
   type LedgerQuotaStore,
 } from '@/features/quota/ledger';
 import type { QuotaFileEntry } from '@/features/quota/logic';
+import { buildAntigravityQuotaGroups } from '@/utils/quota';
 
 const emptyStore = (): LedgerQuotaStore => ({
   claudeQuota: {},
@@ -210,6 +211,53 @@ describe('Theo quota ledger', () => {
       loaded: 2,
       remaining: 70,
       uncounted: 0,
+    });
+  });
+
+  test('Antigravity totals the weekly pool with the least left across model groups', () => {
+    // Shape of Google's retrieveUserQuotaSummary on 2026-12-22 for the Hub User-Agent:
+    // the Gemini 5-hour pool is spent, its weekly pool is not, Claude/GPT is untouched.
+    const store = emptyStore();
+    store.antigravityQuota['a'] = {
+      status: 'success',
+      groups: buildAntigravityQuotaGroups({
+        groups: [
+          {
+            displayName: 'Gemini Models',
+            buckets: [
+              {
+                bucketId: 'gemini-weekly',
+                displayName: 'Weekly Limit Remaining',
+                window: 'weekly',
+                remainingFraction: 0.74,
+                resetTime: '2026-12-29T10:04:04Z',
+              },
+              {
+                bucketId: 'gemini-5h',
+                displayName: 'Five Hour Limit Remaining',
+                window: '5h',
+                remainingFraction: 0,
+                resetTime: '2026-12-22T15:04:04Z',
+              },
+            ],
+          },
+          {
+            displayName: 'Claude and GPT models',
+            buckets: [
+              { bucketId: '3p-weekly', window: 'weekly', remainingFraction: 1 },
+              { bucketId: '3p-5h', window: '5h', remainingFraction: 1 },
+            ],
+          },
+        ],
+      }),
+    };
+    const account = buildLedgerAccount(
+      { type: 'antigravity', file: { name: 'a', provider: 'antigravity' } },
+      store
+    );
+    expect(account.primary).toMatchObject({
+      remaining: 74,
+      resetAtMs: Date.parse('2026-12-29T10:04:04Z'),
     });
   });
 
